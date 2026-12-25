@@ -64,29 +64,29 @@ register_shutdown_function(function () use ($ic_a_marke) {
 });
 
 if (ic_upgrade_marke_liegt()) {
-    ic_log('MQTT-Befehl (' . $ic_a_art . ', Station ' . $ic_a_nr . '): Aktualisierung laeuft - nichts ausgeloest.');
+    ic_log('Befehl (' . $ic_a_art . ', Station ' . $ic_a_nr . '): Aktualisierung laeuft - nichts ausgeloest.');
     exit(1);
 }
 $ic_a_station = ic_station($ic_a_nr);
 if ($ic_a_station === null) {
-    ic_log('MQTT-Befehl (' . $ic_a_art . '): Station ' . $ic_a_nr . ' gibt es nicht - nichts ausgeloest.');
+    ic_log('Befehl (' . $ic_a_art . '): Station ' . $ic_a_nr . ' gibt es nicht - nichts ausgeloest.');
     exit(1);
 }
 if ($ic_a_art === 'video') {
     $ic_a_s = (int) $ic_a_wert;
     if ($ic_a_s < 1 || $ic_a_s > 300) {
-        ic_log('MQTT-Befehl video: Dauer ' . $ic_a_wert . ' s unzulaessig (1 bis 300) - nichts aufgenommen.');
+        ic_log('Befehl video: Dauer ' . $ic_a_wert . ' s unzulaessig (1 bis 300) - nichts aufgenommen.');
         exit(1);
     }
     $ic_a_r = ic_video_starten($ic_a_station, $ic_a_s);
     if (!$ic_a_r['ok']) {
-        ic_log('MQTT-Befehl video (Station "' . $ic_a_station['name'] . '"): ' . $ic_a_r['grund']);
+        ic_log('Befehl video (Station "' . $ic_a_station['name'] . '"): ' . $ic_a_r['grund']);
     }
     exit($ic_a_r['ok'] ? 0 : 1);
 }
 $ic_a_r = ic_foto_ausloesen($ic_a_station, $ic_a_art === 'foto' ? 'klingel' : 'hand', false, null);
 if (!$ic_a_r['ok']) {
-    ic_log('MQTT-Befehl ' . ($ic_a_art === 'foto' ? 'foto' : 'foto_ohne_meldung') . ' (Station "'
+    ic_log('Befehl ' . ($ic_a_art === 'foto' ? 'foto' : 'foto_ohne_meldung') . ' (Station "'
         . $ic_a_station['name'] . '"): kein Bild - ' . $ic_a_r['grund']);
 }
 exit($ic_a_r['ok'] ? 0 : 1);

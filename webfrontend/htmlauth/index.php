@@ -2,13 +2,17 @@
 /* Der Gerueststandard des Hauses. Bis 2.2.5 stand die Zeile in keiner
  * Oberflaechendatei; welche Meldungen in der Seite landen, entschied
  * allein die php.ini der Anlage. */
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen(array('st_alt' => 1, 'st_ip' => 1, 'st_ms' => 1, 'st_name' => 1, 'st_pass' => 1, 'st_pass_weg' => 1,
+    'st_standbild' => 1, 'st_user' => 1, 'tts_ziel_art' => 1, 'tts_ziel_ein' => 1, 'tts_ziel_laut' => 1,
+    'tts_ziel_loeschen' => 1, 'tts_ziel_sprache' => 1, 'tts_ziel_wo' => 1));
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
 /**
  * Intercom - Bedienoberflaeche
  *
- * Eine Seite mit neun Reitern statt Einzelseiten (seit 2.2.20 auch Live,
+ * Eine Seite mit zehn Reitern statt Einzelseiten (seit 2.2.20 auch Live,
  * Bilder- und Videoarchiv - vorher hinter der LoxBerry-Navigationsleiste):
- * Einstellungen | Live | Bilderarchiv | Videoarchiv | MQTT |
+ * Einstellungen | Schaubild | Live | Bilderarchiv | Videoarchiv | MQTT |
  * Einbindung in Loxone | Archiv | Test | Logdateien
  *
  * Alle Variablen tragen das Praefix ic_, weil LBWeb::lbheader() eigene
@@ -229,6 +233,7 @@ function ic_feld_text($v)
  */
 $ic_reiter = array(
     'settings' => 'UI.REITER_EINSTELLUNGEN',
+    'schaubild' => 'SCHAUBILD.REITER',
     'live'     => 'COMMON.LIVE',
     'bilder'   => 'COMMON.BACKUP',
     'videos'   => 'COMMON.BACKUPVIDEO',
@@ -250,7 +255,7 @@ $ic_reiter = array(
  * die Uebereinstimmung im Reiter Test pruefen lassen. Das tut
  * ic_pruefe_reiter() - sie zaehlt Leiste, Bereiche und diese Liste
  * gegeneinander und wird rot, sobald eine der drei Stellen abweicht. */
-$ic_tabliste = array('tab-settings', 'tab-live', 'tab-bilder', 'tab-videos',
+$ic_tabliste = array('tab-settings', 'tab-schaubild', 'tab-live', 'tab-bilder', 'tab-videos',
                      'tab-mqtt', 'tab-loxone', 'tab-archiv', 'tab-test', 'tab-log');
 
 $ic_datei   = ic_paths()['config'] . '/data.json';
@@ -346,6 +351,21 @@ $ic_ohne_token = (ic_merkmal() === '');
 $ic_darf_token = $ic_darf || ($ic_ohne_token && isset($_POST['token_neu']));
 if ($ic_wollte && !$ic_darf && !$ic_darf_token) {
     $ic_fehler[] = $ic_ohne_token ? ic_txt('UI.M_OHNE_TOKEN') : ic_txt('UI.M_MERKMAL');
+}
+
+/* ---------------- Schaubild ---------------- */
+$ic_schau = require __DIR__ . '/schaubild_linie.php';
+function ic_schaubild_felder()
+{
+    return '<input data-role="none" type="hidden" name="ic_schaubild" value="1"><input data-role="none" type="hidden" name="activetab" value="schaubild"><input data-role="none" type="hidden" name="merkmal" value="' . ic_e(ic_merkmal()) . '">';
+}
+if (!$ic_wollte) {
+    schaubild_abruf($ic_schau, ic_schaubild_felder());
+} elseif ($ic_darf && isset($_POST['ic_schaubild'])) {
+    list($ic_sok, $ic_ssatz) = schaubild_absenden($ic_schau, $_POST);
+    if ($ic_sok) { $ic_meldungen[] = ic_e($ic_ssatz); } else { $ic_fehler[] = ic_e($ic_ssatz); }
+    $ic_cfg = ic_config();
+    $ic_offen = 'schaubild';
 }
 
 /* ---------------- Loxone-Vorlage herunterladen ---------------- */
@@ -1240,6 +1260,7 @@ require_once __DIR__ . "/ic_stil.php";
 
 <div class="sm-reiter">
 <a class="<?= $ic_offen === 'settings' ? 'sm-active' : '' ?>" data-ziel="tab-settings" href="index.php?tab=settings"><?= ic_txt('UI.REITER_EINSTELLUNGEN') ?></a>
+<a class="<?= $ic_offen === 'schaubild' ? 'sm-active' : '' ?>" data-ziel="tab-schaubild" href="index.php?tab=schaubild"><?= ic_txt('SCHAUBILD.REITER') ?></a>
 <a class="<?= $ic_offen === 'live' ? 'sm-active' : '' ?>" data-ziel="tab-live" data-neu="1" href="index.php?tab=live"><?= ic_txt('COMMON.LIVE') ?></a>
 <a class="<?= $ic_offen === 'bilder' ? 'sm-active' : '' ?>" data-ziel="tab-bilder" data-neu="1" href="index.php?tab=bilder"><?= ic_txt('COMMON.BACKUP') ?></a>
 <a class="<?= $ic_offen === 'videos' ? 'sm-active' : '' ?>" data-ziel="tab-videos" data-neu="1" href="index.php?tab=videos"><?= ic_txt('COMMON.BACKUPVIDEO') ?></a>
@@ -1868,6 +1889,12 @@ $ic_bs = ic_bausteinliste();
 </div>
 </div>
 
+<!-- ===================== Schaubild ===================== -->
+<div class="sm-seite<?= $ic_offen === 'schaubild' ? ' sm-active' : '' ?>" id="tab-schaubild">
+<h2><?= ic_txt('SCHAUBILD.REITER') ?></h2>
+<?= schaubild_reiter_html($ic_schau, ic_schaubild_felder()) ?>
+</div>
+
 <!-- ===================== Archiv ===================== -->
 <div class="sm-seite<?= $ic_offen === 'archiv' ? ' sm-active' : '' ?>" id="tab-archiv">
 <h2><?= ic_txt('UI.H_ARCHIV') ?></h2>
@@ -2073,6 +2100,7 @@ if (ic_mit_zielen()) { echo ansage_testknoepfe_html(ic_tts(), ic_ansage_k(), arr
     }
 })();
 </script>
+<script src="beschriftung.js?v=<?= (int) @filemtime(__DIR__ . '/beschriftung.js') ?>" defer></script>
 
 <?php
 LBWeb::lbfooter();

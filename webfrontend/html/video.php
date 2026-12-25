@@ -17,6 +17,8 @@
  * 1-MB-Stuecken, und nennt nie einen Pfad (I6). Jeder weitere Parameter wird abgewiesen (403, wie bild.php :71-76).
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once __DIR__ . '/ic_start.php';
 
 foreach (array_keys($_GET) as $ic_k) {

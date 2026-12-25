@@ -11,6 +11,8 @@
  * gegen Fremde, nicht gegen fremd ausgeloeste Aufrufe.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once "config.php";
 
 /* Seit 2.2.13 (O8): die Meldungen kommen aus der Sprachdatei. Bis 2.2.12 las

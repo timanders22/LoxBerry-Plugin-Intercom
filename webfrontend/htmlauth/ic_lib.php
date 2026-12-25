@@ -20,6 +20,7 @@
 require_once __DIR__ . '/sprachausgabe.php';
 require_once __DIR__ . '/meldung.php';     // Statusmeldungen an SignalBot (seit 2.2.41)
 require_once __DIR__ . '/sicherung.php';     // gemeinsames Sicherungsmodul (seit 2.2.35)
+require_once __DIR__ . '/schaubild.php';
 require_once __DIR__ . '/haus_bereiche.php';     // gemeinsame Bereiche unter haus/ (seit 2.2.41, Regeln/07)
 
 /* ==================================================================
@@ -2994,6 +2995,10 @@ function ic_selbsttest($mit_netz = false, $am_endpunkt = false)
     $z[] = ic_pruefe_reiter();
     $z[] = ic_pruefe_formulare();
     $z[] = ic_pruefe_vorlage();
+    if (!$am_endpunkt) {
+        list($sb_ok, $sb_satz) = schaubild_pruefzeile(require __DIR__ . '/schaubild_linie.php');
+        $z[] = ic_pz($sb_ok ? 'ok' : 'fehl', ic_sicherung_t('SCHAUBILD.PRUEFUNG'), $sb_satz);
+    }
 
     return $z;
 }
@@ -4030,6 +4035,7 @@ function ic_vorgaben()
         'tts' => ansage_werk_block(),
         // 2.2.41: Meldungen an SignalBot ueber das gemeinsame Modul, ab Werk aus (der Weg klingel_signal bleibt daneben).
         'meldung' => meld_vorgaben(ic_meld_haken_vorgabe(), ic_meld_haken_vorgabe()),
+        'schaubild' => schaubild_vorgaben(),
     );
 }
 
@@ -4116,8 +4122,10 @@ function ic_sicherung_beschreibung()
     }
     $vorgaben['ansage_regeln'] = ansage_regeln_vorgaben();
     $vorgaben['meldung'] = $v['meldung'];     // 2.2.41: aeltere Sicherungen kennen den Block nicht - er behaelt den geltenden Wert
+    $vorgaben['schaubild'] = $v['schaubild'];
     $tts = ic_sicherung_tts_namen();
     $schluessel = array(
+        'schaubild' => schaubild_sicherung_knoten(array('t' => 'ic_sicherung_t')),
         'tts' => sicherung_block($tts, array('ziele' => sicherung_liste(array('art', 'wo', 'laut', 'sprache', 'ein'))
                                                         + array('fehlt' => 'behalten')))
                  + array(
@@ -5430,8 +5438,8 @@ function ic_tts($c = null)
 {
     if ($c === null) { $c = ic_config(); }
     if (!isset($c['tts'])) { $c['tts'] = ansage_werk_block(); }     // 2.2.25: nie gespeichert
-    list($t) = ansage_vervollstaendigen(isset($c['tts']) && is_array($c['tts']) ? $c['tts'] : array(), 'aus');
-    return $t;
+    list($t) = ansage_unbekannte_verwerfen(isset($c['tts']) && is_array($c['tts']) ? $c['tts'] : array());
+    return ansage_block_oder_aus($t, ic_ansage_modi());
 }
 
 /** Ist die eigene Ansage eingeschaltet? */
@@ -5470,6 +5478,9 @@ function ic_pruefe_ansage($mit_netz = false)
 {
     $tts = ic_tts();
     $k = ic_ansage_k();
+    $c = ic_config();
+    $lage = ansage_block_pruefen(isset($c['tts']) && is_array($c['tts']) ? $c['tts'] : array(), ic_ansage_modi());
+    if ($lage['block'] === null) { return ic_pz('unklar', 'TEST.F_ANSAGE', ansage_block_zeile($lage, $k)); }
     $k['e'] = function ($s) { return (string) $s; };     // ic_pz_zeile() maskiert selbst
     /* Diese Linie fragt andere Plugins nur ueber den Knopf "Jetzt vollstaendig pruefen" - nicht bei
      * jedem Aufbau des Reiters. Der Satz des Moduls ("nur bei geoeffnetem Reiter Test") passte dazu
@@ -5895,7 +5906,7 @@ function ic_zeitstempel_daten($jpeg, $text = null)
     ob_start();
     $ok = @imagejpeg($img);
     $j = (string) ob_get_clean();
-    imagedestroy($img);
+    if (PHP_VERSION_ID < 80000) { imagedestroy($img); }
     return ($ok && $j !== '') ? $j : $jpeg;
 }
 

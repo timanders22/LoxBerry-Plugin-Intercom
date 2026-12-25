@@ -23,6 +23,8 @@
  * dauerhaft in der Mail.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once __DIR__ . '/ic_start.php';
 
 /*

@@ -8,6 +8,8 @@
  * Aufruf: /plugins/<ordner>/videowebhook.php?token=<TOKEN>&file=<Dateiname>
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once __DIR__ . '/ic_start.php';
 
 /* C4 (seit 2.2.13): die Rueckmeldung aus getvideo.php kommt OHNE Token -

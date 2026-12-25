@@ -2,9 +2,19 @@
 
 # LoxBerry-Plugin Intercom
 
-Version 2.2.43 · LoxBerry ab 3.0 · PHP 7.4
+Version 2.2.44 · LoxBerry ab 3.0 · PHP 7.4
 
 Dieses Loxberry Plugin greift Fotos der Loxone Intercom ab um sie für andere Anwendungen vorzuhalten. Das Plugin kann über einen Virtuellen Ausgang aus der Loxone Config heraus aufgerufen werden. Anschließend werden die Bilder über eine URL bereitgestellt und es besteht die möglichkeit einen weitern Webhook aufzurufen um die Bild URL an andere Programme / Scripte weiterzugeben.
+
+## Neu in 2.2.44
+
+- **Reiter „Schaubild“:** Er zeigt den heutigen Tag als Ereignisleiste (Klingeln, andere Auslöser, von Hand, Video, Intervallaufnahme, je Station), die letzten sechs Ereignisse mit Bild aus dem vorhandenen Archiv und je Station, wie oft es heute und in sieben Tagen geklingelt hat. Foto ohne Meldung, Video und Foto mit Klingel-Meldung lassen sich dort für die ersten vier Stationen auslösen; ab Werk ist das aus. Der Probelauf sagt ohne auszulösen, was gesendet würde, und die letzten 20 Befehle stehen mit Herkunft darunter.
+- Im Protokoll beginnen die Zeilen des Auftragsprozesses mit „Befehl“ statt „MQTT-Befehl“, weil er jetzt auch Befehle aus dem Schaubild ausführt.
+- Unter PHP 8.5 erscheint beim Verkleinern eines Bildes keine Meldung über eine veraltete Funktion mehr.
+- **Berichtigt – ungültige Angaben zur Sprachausgabe:** Steht in der Konfigurationsdatei ein ungültiger Wert (etwa der Port 0 nach einer Bearbeitung von Hand), gilt die Ansage als ausgeschaltet. Bisher arbeitete das Plugin mit dem ungültigen Wert weiter. Der Reiter *Test* nennt den Grund.
+- Beschriftungen sind mit ihrem Eingabefeld verbunden: Ein Klick auf den Text setzt den Cursor in das Feld, und ein Vorleseprogramm nennt es.
+- Kommt ein Eingabewert als Liste statt als Text, antwortet das Plugin mit „400“ und einer Erklärung statt mit einer PHP-Meldung.
+- Reiter *Test*: Ist ein Eintrag der Sprachausgabe ungültig, nennt die Prüfzeile ihn samt Grund. Bisher stand dort nur, dass die Ansage aus ist.
 
 ## Neu in 2.2.43
 

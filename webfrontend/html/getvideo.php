@@ -22,6 +22,8 @@
  * Selbsttest, Station, die Pruefung der Dauer und die Antwort.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once __DIR__ . '/ic_start.php';
 
 ini_set('max_execution_time', 120);
@@ -65,6 +67,7 @@ if (isset($_GET['s'])) {
 }
 
 $ic_r = ic_video_starten($station, $seconds);
+schaubild_band_merken('http', 'video', trim($ic_stationsangabe . ' ' . $seconds . ' s'), $ic_r['ok'], $ic_r['grund']);
 if ($ic_r['code'] !== 200) {
     header(ic_status_zeile($ic_r['code']));
 }

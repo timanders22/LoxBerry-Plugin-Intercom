@@ -8,9 +8,11 @@
  * Lesezeichen und Links nicht ins Leere laufen - wie settings.php.
  * Der Parameter page reist mit, aber nur in der erwarteten Form.
  */
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 $ic_ziel = 'index.php?tab=bilder';
 if (isset($_GET['page']) && is_string($_GET['page'])
-    && preg_match('/^[0-9]{1,6}$/', $_GET['page'])) {
+    && preg_match('/^[0-9]{1,6}\z/', $_GET['page'])) {
     $ic_ziel .= '&page=' . $_GET['page'];
 }
 header('Location: ' . $ic_ziel);

@@ -111,7 +111,14 @@ if (!defined('IC_STIL_AUSGEGEBEN')) {
     max-height: 460px; overflow: auto; font-size: 0.85em; }
 
 .smw .sm-knopfreihe { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; align-items: stretch; }
-.smw .sm-knopfreihe form { margin: 0; display: flex; }
+.smw .sm-knopfreihe form { margin: 0; display: flex; flex-wrap: wrap; gap: 10px; max-width: 100%; }
+.smw .sm-knopfreihe form > label, .smw .sm-knopfreihe form > input { align-self: center; }
+@media (max-width: 640px) {
+    .smw .sm-knopfreihe .sm-btn, .smw a.sm-btn, .smw button.sm-btn { min-width: 0; max-width: 100%; box-sizing: border-box; white-space: normal; flex-shrink: 1; }
+    .smw select[data-role], .smw textarea[data-role], .smw input[data-role] { max-width: 100%; box-sizing: border-box; }
+    .smw label { white-space: normal; }
+    .smw code, .smw .sm-mono { overflow-wrap: anywhere; }
+}
 .smw .sm-knopfreihe .sm-btn { flex: 0 0 auto; min-width: 250px; text-align: center;
     display: inline-flex; align-items: center; justify-content: center; line-height: 1.25; }
 .smw .sm-legende { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 2px; font-size: 0.86em; color: #555; }

@@ -15,6 +15,8 @@
  * Antwort ist eine leere Liste, MQTT und Webhooks tragen die Objekte.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once __DIR__ . '/ic_start.php';
 
 // Diese Datei loest etwas aus (Archivbild, MQTT, Webhooks) und liest den
@@ -81,4 +83,5 @@ $ic_antwort = function ($code, $json, $nacharbeit) {
     }
 };
 
-ic_foto_ausloesen($station, $trigger, $nur_vorschau, $ic_antwort);
+$ic_r = ic_foto_ausloesen($station, $trigger, $nur_vorschau, $ic_antwort);
+if (!$nur_vorschau) { schaubild_band_merken('http', 'foto', trim($ic_stationsangabe . ' ' . $trigger), $ic_r['ok'], $ic_r['grund']); }

@@ -16,6 +16,8 @@
  * X-Intercom-Grund (LESER_VOLL bzw. SPERRE); ins Protokoll einmal je Stunde.
  */
 
+require_once __DIR__ . '/eingaben.php';
+eingaben_pruefen();
 require_once __DIR__ . '/ic_start.php';
 
 /*
