@@ -4,7 +4,7 @@
  * Intercom - Anschluss an den LoxBerry-Healthcheck (Regeln/03; V4, Gruppe 7 / 2.2.23)
  *
  * sbin/healthcheck.pl ruft bin/healthcheck mit "title" und mit "check". Antwort JSON: desc, status (3 Fehler,
- * 4 Warnung, 5 in Ordnung, 6 Hinweis), result, logfile. Form wie Alexa NG (bin/healthcheck); die Befunde kommen aus
+ * 4 Warnung - auch fehlende Haken im Gateway V2 -, 5 in Ordnung, 6 Hinweis), result, logfile. Form wie Alexa NG (bin/healthcheck); die Befunde kommen aus
  * ic_selbsttest(false, true) - DERSELBEN Funktion wie der Reiter Test und ?selftest=1 -, die Bilanz aus
  * ic_selbsttest_bilanz(). Kein Netz (ohne $mit_netz), nichts wird geschrieben (Reiter Test ohne Netz liest nur;
  * die Arbeitermarken werden hier nicht abgeraeumt). Laeuft als loxberry.
@@ -38,15 +38,21 @@ if ($ic_p['home'] === '') {
 ic_sprache_laden();
 $ic_z = ic_selbsttest(false, true);
 $ic_b = ic_selbsttest_bilanz($ic_z);
-$ic_fehl = array();
+$ic_rot = array();
+$ic_gelb = array();
 foreach ($ic_z as $ic_zeile) {
+    if ($ic_zeile['lage'] === 'fehl' && $ic_zeile['frage'] === 'TEST.F_V2_HAKEN') {
+        $ic_gelb[] = 'Gateway V2: ' . rtrim((string) $ic_zeile['antwort'], '. ');
+        continue;
+    }
     if ($ic_zeile['lage'] === 'fehl' || $ic_zeile['lage'] === 'unklar') {
         $ic_f = (strpos($ic_zeile['frage'], 'TEST.') === 0)
               ? ic_uebersetzt($ic_zeile['frage'], $ic_zeile['fargs'], $ic_zeile['frage']) : $ic_zeile['frage'];
-        $ic_fehl[] = ($ic_zeile['lage'] === 'fehl' ? 'FEHL: ' : 'UNKLAR: ') . $ic_f;
+        if ($ic_zeile['lage'] === 'fehl') { $ic_rot[] = 'FEHL: ' . $ic_f; } else { $ic_gelb[] = 'UNKLAR: ' . $ic_f; }
     }
 }
-$ic_status = $ic_b['fehl'] > 0 ? 3 : ($ic_b['unklar'] > 0 ? 4 : 5);
+$ic_fehl = array_merge($ic_rot, $ic_gelb);
+$ic_status = $ic_rot ? 3 : ($ic_fehl ? 4 : 5);
 $ic_text = sprintf('%d von %d Pruefungen in Ordnung', $ic_b['ok'], $ic_b['gewertet'])
          . ($ic_fehl ? ' - ' . implode('; ', array_slice($ic_fehl, 0, 6)) . (count($ic_fehl) > 6 ? '; ...' : '') : '')
          . '. Einzelheiten im Plugin, Reiter Test.';

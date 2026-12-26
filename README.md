@@ -2,9 +2,13 @@
 
 # LoxBerry-Plugin Intercom
 
-Version 2.2.44 · LoxBerry ab 3.0 · PHP 7.4
+Version 2.2.45 · LoxBerry ab 3.0 · PHP 7.4
 
 Dieses Loxberry Plugin greift Fotos der Loxone Intercom ab um sie für andere Anwendungen vorzuhalten. Das Plugin kann über einen Virtuellen Ausgang aus der Loxone Config heraus aufgerufen werden. Anschließend werden die Bilder über eine URL bereitgestellt und es besteht die möglichkeit einen weitern Webhook aufzurufen um die Bild URL an andere Programme / Scripte weiterzugeben.
+
+## Neu in 2.2.45
+
+- **LoxBerry-Healthcheck:** Fehlen im MQTT-Gateway V2 Haken der Hakenliste, meldet das Plugin eine Warnung und nennt die fehlenden Datenpunkte. Bisher galt das als Fehler und löste eine LoxBerry-Benachrichtigung aus. Echte Fehler stehen im Text jetzt vor den Warnungen.
 
 ## Neu in 2.2.44
 
