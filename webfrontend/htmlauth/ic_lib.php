@@ -22,6 +22,7 @@ require_once __DIR__ . '/meldung.php';     // Statusmeldungen an SignalBot (seit
 require_once __DIR__ . '/sicherung.php';     // gemeinsames Sicherungsmodul (seit 2.2.35)
 require_once __DIR__ . '/schaubild.php';
 require_once __DIR__ . '/haus_bereiche.php';     // gemeinsame Bereiche unter haus/ (seit 2.2.41, Regeln/07)
+require_once __DIR__ . '/gesund.php';
 
 /* ==================================================================
  * Pfade
@@ -415,8 +416,8 @@ function ic_upgrade_laeuft()
     $roh = trim((string) $roh);
     if (!preg_match('/^[0-9]{1,12}$/', $roh)) { return false; }
     $alter = time() - (int) $roh;
-    // Frage 73/74 (18.11.2026): eine Marke aus der Zukunft gilt nicht (Hausregel Regeln/06, wie der Takt).
-    return $alter >= 0 && $alter < 3600;
+    // Frage 73/74 (18.11.2026): eine Marke mehr als 300 s aus der Zukunft gilt nicht (Hausregel Regeln/06, wie der Takt).
+    return $alter >= -300 && $alter < 3600;
 }
 
 /** Liegt die Marke ueberhaupt - gleich wie alt? (seit 2.2.13, siehe oben) */
@@ -1110,7 +1111,7 @@ function ic_zugangsdaten(array $station)
             $pw = isset($ms[$nr]['Pass_RAW']) ? (string) $ms[$nr]['Pass_RAW'] : '';
             if ($u !== '') { return array($u, $pw, 'Miniserver ' . $nr); }
         }
-        return array('', '', 'Miniserver ' . $nr . ' nicht gefunden');
+        return array('', '', ic_uebersetzt('TEST.Q_MS_FEHLT', array($nr), 'Miniserver ' . $nr . ' nicht gefunden'));
     }
     return array('', '', 'LBSystem nicht verfuegbar');
 }
@@ -1208,7 +1209,7 @@ function ic_bild_holen(array $station, $weg = null, $zeitgrenze = 8)
         $r = ic_standbild_holen($station, $zeitgrenze);
         if ($r['ok'] || $weg === 'standbild') {
             $r['dauer'] = microtime(true) - $t0;
-            ic_merker_setzen('stationskontakt', $r['ok'] ? '1' : '0');
+            ic_merker_setzen('stationskontakt', $r['ok'] ? '1' : "0\t" . $station['name']);
             return $r;
         }
         $vorlauf = $r['fehler'];
@@ -1224,7 +1225,7 @@ function ic_bild_holen(array $station, $weg = null, $zeitgrenze = 8)
     $r['dauer'] = microtime(true) - $t0;
     /* NEU 2.2.13 (M3): der letzte Stationskontakt als Merker - daraus bildet
      * der Herzschlag status/ok (Entscheidung 8). */
-    ic_merker_setzen('stationskontakt', $r['ok'] ? '1' : '0');
+    ic_merker_setzen('stationskontakt', $r['ok'] ? '1' : "0\t" . $station['name']);
     return $r;
 }
 
@@ -1403,7 +1404,7 @@ function ic_mqtt_udpport()
  *
  * Der Schluessel heisst Gatewayautostart. Ein "Mqtt.Autostart" gibt es nicht -
  * wer danach fragt, warnt immer, und das ist im Bestand schon fuenfmal
- * passiert. Rueckgabe: true, false oder null (nicht feststellbar).
+ * passiert. Rueckgabe: true, false oder null (general.json nicht lesbar oder ohne Mqtt).
  */
 function ic_mqtt_autostart()
 {
@@ -1412,9 +1413,8 @@ function ic_mqtt_autostart()
     foreach (array(array('Mqtt', 'Gatewayautostart'),
                    array('mqtt', 'gatewayautostart')) as $paar) {
         list($a, $b) = $paar;
-        if (isset($gen[$a]) && is_array($gen[$a]) && isset($gen[$a][$b])) {
-            $w = $gen[$a][$b];
-            return ($w === true || $w === 1 || $w === '1' || $w === 'true');
+        if (isset($gen[$a]) && is_array($gen[$a])) {
+            return gesund_autostart(isset($gen[$a][$b]) ? $gen[$a][$b] : null);
         }
     }
     return null;
@@ -1887,7 +1887,7 @@ function ic_sperre_belegt($name)
 {
     $datei = ic_sperre_datei($name);
     if (!@is_file($datei)) { return false; }
-    $fh = @fopen($datei, 'c');
+    $fh = @fopen($datei, 'r');
     if ($fh === false) { return true; }   // im Zweifel belegt - fail closed
     $frei = @flock($fh, LOCK_EX | LOCK_NB);
     if ($frei) { @flock($fh, LOCK_UN); }
@@ -2922,8 +2922,8 @@ function ic_selbsttest($mit_netz = false, $am_endpunkt = false)
     }
     $z[] = $schreibbar
         ? ic_pz('ok', 'TEST.F_ARCHIVORDNER', rtrim(ic_paths()['legacy'], '/'))
-        : ic_pz('fehl', 'TEST.F_ARCHIVORDNER', rtrim(ic_paths()['legacy'], '/'),
-                'TEST.R_ARCHIVORDNER');
+        : ic_pz('fehl', 'TEST.F_ARCHIVORDNER', 'TEST.A_ARCHIVORDNER_NEIN', 'TEST.R_ARCHIVORDNER',
+                array(), array(rtrim(ic_paths()['legacy'], '/')));
 
     $zahlen = ic_archiv_zahlen();
     if ($zahlen['bilder'] + $zahlen['videos'] + $zahlen['timelapse'] === 0) {
@@ -2985,7 +2985,7 @@ function ic_selbsttest($mit_netz = false, $am_endpunkt = false)
         $z[] = ($ziel === $soll)
             ? ic_pz('ok', 'TEST.F_SPEICHER', $ziel)
             : ic_pz('fehl', 'TEST.F_SPEICHER', 'TEST.A_SPEICHER_FALSCH', 'TEST.R_SPEICHER',
-                    array(), array($ziel !== '' ? $ziel : '-', $soll));
+                    array(), array($ziel !== '' ? $ziel : ic_uebersetzt('TEST.A_SPEICHER_KEINER', array(), 'keine Verknüpfung'), $soll));
     }
 
     /* -------- Stehen die Cron-Eintraege? (NEU 2.2.13, O6) -------- */
@@ -3162,6 +3162,39 @@ function ic_selbsttest_bilanz(array $zeilen)
     return array('ok' => $n['ok'], 'fehl' => $n['fehl'], 'hinweis' => $n['hinweis'],
                  'unklar' => $n['unklar'], 'gewertet' => $gewertet,
                  'bestanden' => ($n['fehl'] === 0 && $n['unklar'] === 0));
+}
+
+/**
+ * Die Fakten fuer den Healthcheck (gesund.php) aus ic_selbsttest(false, true); schreibt nichts, kein Netz. MQTT, Haken,
+ * Takt, Bruecke und Aktualisierung prueft gesund.php. Nur was die Bilder verhindert, ist ein Fehler, das Uebrige eine
+ * Warnung. ffmpeg braucht nur, wer Videos aufnimmt; wget ersetzt das Plugin durch php.
+ */
+function ic_gesund_lage()
+{
+    if (!ic_stationen()) { return array('bereit' => false, 'befunde' => array(gesund_b_einrichten())); }
+    $cfg = ic_config();
+    $lauf = ic_merker_lesen('mqttzaehler');
+    $alter = $lauf === null ? -1 : max(0, time() - $lauf['zeit']);
+    $b = array(gesund_b_alter('LAUF', $alter, 900, 300));
+    $mk = ic_merker_lesen('stationskontakt');
+    $stumm = $mk !== null && time() - $mk['zeit'] <= 180 ? explode("\t", $mk['text'], 2) : array();
+    if (isset($stumm[1])) { $b[] = gesund_b_stumm(array($stumm[1])); }
+    $video = !empty($cfg['timelapse_video']) || !empty($cfg['videowebhook1']) || !empty($cfg['videowebhook2'])
+        || ic_merker_lesen('video') !== null || @is_file(ic_paths()['log'] . '/.meld_ffmpeg');
+    if ($video && !ic_programm('ffmpeg')) {
+        $b[] = array(4, ic_uebersetzt('TEST.R_FFMPEG', array(), 'Ohne ffmpeg gibt es keine Videoaufzeichnung.'));
+    }
+    $ohne = array('TEST.F_V2_HAKEN', 'TEST.F_MQTTPORT', 'TEST.F_MQTTAUTO', 'TEST.F_MQTTABO', 'TEST.F_MARKE', 'TEST.F_ARCHIV',
+        'TEST.F_CRON', 'TEST.F_PROGRAMM', 'TEST.F_BRUECKE_EINRICHTUNG', ic_bruecke_laden() ? 'TEST.F_BRUECKE' : '');
+    foreach (ic_selbsttest(false, true) as $z) {
+        if (!in_array($z['lage'], array('fehl', 'unklar'), true) || in_array($z['frage'], $ohne, true)) { continue; }
+        $stufe = $z['lage'] === 'unklar' ? 6 : (in_array($z['frage'], array('TEST.F_ARCHIVORDNER', 'TEST.F_SPEICHER'), true) ? 3 : 4);
+        $f = ic_uebersetzt($z['frage'], $z['fargs'], $z['frage']);
+        $b[] = array($stufe, $f . (substr($f, -1) === '?' ? ' ' : ': ') . ic_uebersetzt($z['antwort'], $z['aargs'], $z['antwort']));
+    }
+    $mqtt = ic_mqtt_an();
+    return array('befunde' => $b, 'gut' => gesund_gut('LAUF', $alter), 'mqtt' => $mqtt ? 'udp' : '',
+        'haken' => $mqtt ? ic_v2_haken_soll() : null);
 }
 
 /**
@@ -4581,6 +4614,7 @@ function ic_webhook_pruefen($name, $angekommen, $code, $fehler)
         ic_merker_setzen('webhook_ok_' . ic_webhook_kennung($name), '1');
         return true;
     }
+    ic_sprache_laden();
     $f = preg_replace('#[a-z][a-z0-9+.\-]*://\S+#i', '<Adresse>', (string) $fehler);
     $f = preg_replace('#[^\s/@]+:[^\s/@]*@#', '', $f);
     $ic_grund = ($code > 0 ? 'HTTP ' . $code : ic_uebersetzt('TEST.E_KEINE_ANTWORT', array(), 'keine Antwort'))
@@ -4776,17 +4810,17 @@ function ic_stationsprobe_lauf()
     if (!$st || !ic_mqtt_an()) { return null; }
     $mk = ic_merker_lesen('stationskontakt');
     if ($mk !== null && (time() - (int) $mk['zeit']) < 50) { return null; }
-    $alle = true;
+    $stumm = array();
     foreach ($st as $s) {
         list($ok, $grund) = ic_stationsprobe($s);
         if (!$ok) {
-            $alle = false;
+            $stumm[] = $s['name'];
             ic_log_gebremst('probe_' . preg_replace('/[^a-z0-9]/i', '', $s['name']),
                 'Stationsprobe: "' . $s['name'] . '" antwortet nicht (' . $grund . ') - status/ok geht auf 0.');
         }
     }
-    ic_merker_setzen('stationskontakt', $alle ? '1' : '0');
-    return $alle;
+    ic_merker_setzen('stationskontakt', $stumm ? "0\t" . implode(', ', $stumm) : '1');
+    return !$stumm;
 }
 
 /* ------------------------------------------------------------------
@@ -4964,7 +4998,7 @@ function ic_klingel_grund($code, $rumpf, $fehler)
     }
     $g = preg_match('/(?:GRUND|ERR)=([A-Z_]{1,40})/', (string) $rumpf, $m) ? $m[1] : '';
     return 'HTTP ' . (int) $code . ($g !== '' ? ' ' . $g : '')
-         . ((int) $code === 404 ? ' - Plugin nicht installiert oder anderer Ordner' : '');
+         . ((int) $code === 404 ? ' - ' . ic_uebersetzt('TEST.E_KEIN_PLUGIN', array(), 'Plugin nicht installiert oder anderer Ordner') : '');
 }
 
 /**
@@ -5645,74 +5679,16 @@ function ic_v2_t($s)
     return ic_uebersetzt($s, array(), isset($ersatz[$s]) ? $ersatz[$s] : $s);
 }
 
-/**
- * Die Abos des MQTT-Gateways V2 aus config/system/subscriptions.json (Subscriptions[].Id je Thema, Noncached):
- * array(Thema => Noncached ja/nein), null = nicht lesbar. Form wie MGiSmart 1.1.28 mg_v2_abos() und Govee 0.9.30
- * gv_mqtt_v2_haken_lage(); die Datei liest ic_v2_haken_lage().
- */
+/** Die angehakten Themen des MQTT-Gateways V2 (gesund.php): Thema => Noncached, null = nicht lesbar. */
 function ic_v2_abos($daten)
 {
-    if (!is_array($daten)) {
-        return null;
-    }
-    $liste = array();
-    foreach (array('Subscriptions', 'subscriptions') as $s) {
-        if (isset($daten[$s]) && is_array($daten[$s])) {
-            $liste = $daten[$s];
-            break;
-        }
-    }
-    $abo = array();
-    foreach ($liste as $e) {
-        if (!is_array($e)) {
-            continue;
-        }
-        $id = '';
-        foreach (array('Id', 'id', 'Topic', 'topic') as $k) {
-            if (isset($e[$k]) && is_string($e[$k])) {
-                $id = $e[$k];
-                break;
-            }
-        }
-        if ($id === '') {
-            continue;
-        }
-        $nc = false;
-        foreach (array('Noncached', 'noncached') as $k) {
-            if (isset($e[$k])) {
-                $nc = ($e[$k] === true || in_array(strtolower(trim((string) $e[$k])), array('1', 'true', 'yes', 'on'), true));
-            }
-        }
-        $abo[$id] = $nc;
-    }
-    return $abo;
+    return gesund_abos($daten);
 }
 
-/**
- * Soll gegen Ist, rein (liest nichts): array(1|0, fehlt[], noncached_fehlt[], noncached_zu_viel[], angehakt, soll).
- * Soll je Zeile array('thema' => volles Thema, 'name' => Gateway-Name, 'noncached' => bool). Noncached wird in
- * beide Richtungen verglichen: fehlt es, reicht das Gateway einen gleichen Wert nicht weiter (nach einem Neustart
- * des Miniservers bliebe der Eingang stehen); steht es zu viel, geht jeder Wert erneut an den Miniserver.
- */
+/** Soll gegen Ist (gesund.php): array(1|0, fehlt, noncached_fehlt, noncached_zu_viel, angehakt, soll). */
 function ic_v2_haken_abgleich(array $soll, array $abo)
 {
-    $fehlt = array();
-    $nc_fehlt = array();
-    $nc_zuviel = array();
-    $da = 0;
-    foreach ($soll as $e) {
-        if (!array_key_exists($e['thema'], $abo)) {
-            $fehlt[] = $e['name'];
-            continue;
-        }
-        $da++;
-        if ($e['noncached'] && !$abo[$e['thema']]) {
-            $nc_fehlt[] = $e['name'];
-        } elseif (!$e['noncached'] && $abo[$e['thema']]) {
-            $nc_zuviel[] = $e['name'];
-        }
-    }
-    return array(($fehlt || $nc_fehlt || $nc_zuviel) ? 0 : 1, $fehlt, $nc_fehlt, $nc_zuviel, $da, count($soll));
+    return gesund_haken_abgleich($soll, $abo);
 }
 
 /**

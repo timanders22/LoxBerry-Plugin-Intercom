@@ -2,9 +2,20 @@
 
 # LoxBerry-Plugin Intercom
 
-Version 2.2.45 · LoxBerry ab 3.0 · PHP 7.4
+Version 2.2.46 · LoxBerry ab 3.0 · PHP 7.4
 
 Dieses Loxberry Plugin greift Fotos der Loxone Intercom ab um sie für andere Anwendungen vorzuhalten. Das Plugin kann über einen Virtuellen Ausgang aus der Loxone Config heraus aufgerufen werden. Anschließend werden die Bilder über eine URL bereitgestellt und es besteht die möglichkeit einen weitern Webhook aufzurufen um die Bild URL an andere Programme / Scripte weiterzugeben.
+
+## Neu in 2.2.46
+
+- **Healthcheck in allen Plugins gleich:** Der Healthcheck läuft jetzt über ein gemeinsames Modul. Die Meldungen gibt es in Deutsch und Englisch, ein Fehler nennt den Namen des Plugins, und bricht die Selbstprüfung ab, steht das da statt eines Fragezeichens. Fehlende Haken im MQTT-Gateway V2 sind nur noch ein Hinweis, keine Warnung mehr.
+- **Healthcheck meldet Stillstand und stumme Türstationen:** Steht der Minutentakt oder antwortet eine Türstation nicht auf die Probe, die bei eingeschaltetem MQTT jede Minute läuft, steht das jetzt mit Alter oder Namen da. Bisher hieß es dann „In Ordnung“.
+- Healthcheck: Fehlt ffmpeg, ist das eine Warnung und nur, wenn Videos aufgenommen oder angefordert werden; ein fehlendes wget meldet er nicht mehr, weil das Plugin dann php nimmt. Bisher galt beides als Fehler. Fehlt die PHP-Erweiterung curl, ist das jetzt eine Warnung.
+- Fehlt in der `general.json` die Angabe, ob das MQTT-Gateway von selbst startet (LoxBerry 3.0), gilt es jetzt wie bei LoxBerry selbst als eingeschaltet. Bisher stand im Reiter *Test* „nicht feststellbar“.
+- Reiter *Test*: Sind die Archivordner nicht beschreibbar, beginnt die Antwort jetzt mit „nein“; bisher stand dort nur der Pfad.
+- **Einstellungen auch nach einem Update sicher:** Fehlen die Einstellungen, sind sie leer oder beschädigt, holt das Plugin sie beim Öffnen der Seite aus der Zweitschrift zurück. Nach einem Update ging das bisher erst wieder, wenn einmal gespeichert worden war.
+- Wird eine abgebrochene Aktualisierung wiederholt, etwa nach einem Stromausfall, kommen Einstellungen und Daten auf den Stand davor zurück.
+- Springt die Uhr des LoxBerry während einer Aktualisierung zurück, ruht der Hintergrundlauf trotzdem bis zu ihrem Ende. Bisher konnte er mitten in der Aktualisierung anlaufen.
 
 ## Neu in 2.2.45
 

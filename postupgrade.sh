@@ -27,6 +27,11 @@
 # ic_wurzel setzt PDIR und BASE; Rueckgabe 0 = erkannt, 1 = Ordnername unzulaessig, 2 = keine LoxBerry-Wurzel.
 # Bis 2.2.22 prueften preupgrade/postupgrade nur -z/-d, postinstall gar nicht (ohne $5 entstanden Ordner unter /,
 # Pruefbericht I1), und keines suchte die Wurzel.
+# [upgrade_daten] Argumente des Installers festhalten und den Baustein laden; am Ende raeumt er den Stand
+# [upgrade_daten] fuer den Abbruchfall ab.
+UPGD_ORDNER="$3"; UPGD_WURZEL="$5"
+[ -f "$(dirname "$0")/upgrade_daten.sh" ] && . "$(dirname "$0")/upgrade_daten.sh"
+
 lb_wurzel_suchen() {
     v=$(cd "$(dirname "$(readlink -f "$0")")" 2>/dev/null && pwd)
     i=0
@@ -161,6 +166,36 @@ if [ -n "$FREMD" ]; then
 fi
 chmod 0600 "$CF" 2>/dev/null
 
+# Die Zweitschrift bekommt dieselben Uebergaenge wie data.json und gehoert danach zu dieser Installation:
+# ic_config_heilen() misst das am Zeitstempel, eine aeltere gilt dort als Rest einer frueheren Installation.
+ZW="$BASE/config/plugins/$PDIR.backup.json"
+if mit_inhalt "$CF" && mit_inhalt "$ZW"; then
+    UEB3=$(php -r '
+        $f = $argv[2];
+        $c = json_decode((string) @file_get_contents($argv[1]));
+        $d = json_decode((string) @file_get_contents($f));
+        if (!is_object($c) || !is_object($d)) { echo "unlesbar"; exit(0); }
+        $neu = false;
+        foreach (array("bild_oeffentlich", "archiv_schutz", "mqtt_enable", "befehle_mqtt_ein", "befehle_mqtt_melden") as $k) {
+            if (property_exists($c, $k) && !property_exists($d, $k)) { $d->$k = $c->$k; $neu = true; }
+        }
+        if (!$neu) { echo "ok"; exit(0); }
+        $js = json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($js === false) { echo "json"; exit(0); }
+        $tmp = $f . ".neu." . getmypid();
+        $alt = umask(077);
+        $n = @file_put_contents($tmp, $js);
+        umask($alt);
+        @chmod($tmp, 0600);
+        if ($n !== strlen($js) || !@rename($tmp, $f)) { @unlink($tmp); echo "schreiben"; exit(0); }
+        echo "ok";' "$CF" "$ZW" 2>/dev/null)
+    if [ "$UEB3" = "ok" ]; then
+        touch -c "$ZW" 2>/dev/null
+    else
+        echo "<WARNING> Die Zweitschrift der Einstellungen liess sich nicht auf den Stand dieser Fassung bringen ($UEB3) - einmal speichern erneuert sie."
+    fi
+fi
+
 # Reste aelterer Fassungen wegraeumen: die Sicherung unter data/ hat der
 # Installer ohnehin schon geloescht.
 rm -rf "$BASE/data/plugins/$PDIR/upgrade_sicherung" 2>/dev/null
@@ -181,4 +216,6 @@ echo "<INFO> Das Bild- und Videoarchiv unter"
 echo "<INFO>   $BASE/webfrontend/legacy/${PDIR}_data"
 echo "<INFO>   ist ohne Anmeldung aus dem Netz erreichbar, solange der Haken 'Archiv nur mit Anmeldung'"
 echo "<INFO>   (Reiter Einstellungen) aus ist. Der Reiter Test nennt den Zustand."
+# [upgrade_daten] Alles ist zurueckgespielt: den Stand fuer den Abbruchfall abraeumen.
+if command -v upgrade_daten_fertig >/dev/null 2>&1; then upgrade_daten_fertig "$UPGD_ORDNER" "$UPGD_WURZEL"; fi
 exit 0
